@@ -105,6 +105,24 @@ function buildPrompt(a, b, ctx, stakes) {
   ];
 }
 
+// The ONNX repo ships its template as a separate chat_template.jinja file and
+// tokenizer_config.json has no chat_template, so Transformers.js cannot run
+// apply_chat_template(). Build the prompt by hand, byte-for-byte as that
+// official template renders system + user + generation prompt:
+//   <|startoftext|><|im_start|>system\n<system trimmed><|im_end|>\n
+//   <|im_start|>user\n<user><|im_end|>\n<|im_start|>assistant\n
+// plus a pre-filled empty think block when thinking is off.
+function formatChatPrompt(messages, thinkingOn) {
+  let out = "<|startoftext|>";
+  for (const m of messages) {
+    const content = m.role === "system" ? m.content.trim() : m.content;
+    out += `<|im_start|>${m.role}\n${content}<|im_end|>\n`;
+  }
+  out += "<|im_start|>assistant\n";
+  if (!thinkingOn) out += "<think>\n\n</think>\n\n";
+  return out;
+}
+
 function parseRuling(text, a, b) {
   const clean = text.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
   const win = clean.match(/WINNER:\s*(.+)/i)?.[1]?.trim() || "";
@@ -127,10 +145,8 @@ els.go.onclick = async () => {
   try {
     await loadModel(els.dtype.value);
     const messages = buildPrompt(a, b, els.ctx.value.trim(), els.stakes.value);
-    const inputs = tokenizer.apply_chat_template(messages, {
-      add_generation_prompt: true, return_dict: true,
-      enable_thinking: els.thinking.value === "on",
-    });
+    const prompt = formatChatPrompt(messages, els.thinking.value === "on");
+    const inputs = tokenizer(prompt, { add_special_tokens: false });
     let text = "";
     const streamer = new TextStreamer(tokenizer, { skip_prompt: true,
       callback_function: (chunk) => { text += chunk; els.raw.textContent = text; } });
