@@ -9,7 +9,8 @@ const $ = (id) => document.getElementById(id);
 const els = { a: $("optA"), b: $("optB"), ctx: $("context"), stakes: $("stakes"),
   dtype: $("dtype"), thinking: $("thinking"), go: $("go"), status: $("status"),
   bar: $("bar"), verdict: $("verdict"), winner: $("winner"), why: $("why"),
-  raw: $("raw"), barA: $("barA"), barB: $("barB"), chips: $("chips") };
+  raw: $("raw"), barA: $("barA"), barB: $("barB"), chips: $("chips"),
+  swap: $("swap"), nameA: $("nameA"), nameB: $("nameB") };
 
 const EXAMPLES = [
   ["Pizza for dinner", "Sushi for dinner", "It is raining and we are both tired."],
@@ -21,8 +22,43 @@ const EXAMPLES = [
 for (const [a, b, c] of EXAMPLES) {
   const btn = document.createElement("button");
   btn.className = "chip"; btn.type = "button"; btn.textContent = `${a} vs ${b}`;
-  btn.onclick = () => { els.a.value = a; els.b.value = b; els.ctx.value = c; };
+  btn.onclick = () => {
+    els.a.value = a; els.b.value = b; els.ctx.value = c;
+    for (const el of els.chips.querySelectorAll(".chip")) el.classList.remove("active");
+    btn.classList.add("active");
+  };
   els.chips.appendChild(btn);
+}
+els.swap.onclick = () => { [els.a.value, els.b.value] = [els.b.value, els.a.value]; };
+for (const el of [els.a, els.b, els.ctx])
+  el.addEventListener("input", () => {
+    for (const chip of els.chips.querySelectorAll(".chip")) chip.classList.remove("active");
+  });
+
+// Lightweight confetti for the winning call (skipped for reduced-motion users).
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = $("confetti"), ctx2 = cv.getContext("2d");
+  cv.width = innerWidth; cv.height = innerHeight;
+  const colors = ["#38bdf8", "#fb7185", "#fbbf24", "#2dd4bf", "#a78bfa"];
+  const parts = Array.from({ length: 130 }, () => ({
+    x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * .35,
+    w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+    vy: 2.2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8,
+    rot: Math.random() * Math.PI, vr: -.12 + Math.random() * .24,
+    c: colors[(Math.random() * colors.length) | 0],
+  }));
+  const t0 = performance.now();
+  (function frame(t) {
+    ctx2.clearRect(0, 0, cv.width, cv.height);
+    for (const p of parts) {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx2.save(); ctx2.translate(p.x, p.y); ctx2.rotate(p.rot);
+      ctx2.fillStyle = p.c; ctx2.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx2.restore();
+    }
+    if (t - t0 < 2600) requestAnimationFrame(frame);
+    else ctx2.clearRect(0, 0, cv.width, cv.height);
+  })(t0);
 }
 
 let tokenizer = null, model = null, loadedDtype = null, busy = false;
@@ -87,7 +123,7 @@ els.go.onclick = async () => {
   if (!a || !b) { say("Give the referee two options first."); return; }
   if (a.toLowerCase() === b.toLowerCase()) { say("Those are the same option — even Minico calls that a draw."); return; }
   busy = true; els.go.disabled = true; els.go.textContent = "🤔 Minico is deliberating…";
-  els.verdict.style.display = "none";
+  els.verdict.classList.remove("show"); els.verdict.style.display = "none";
   try {
     await loadModel(els.dtype.value);
     const messages = buildPrompt(a, b, els.ctx.value.trim(), els.stakes.value);
@@ -104,12 +140,19 @@ els.go.onclick = async () => {
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (!text.trim()) throw new Error("Minico thought so hard it forgot to answer — try thinking Off.");
     const r = parseRuling(text, a, b);
-    els.winner.textContent = `🏆 ${r.winner}`;
-    els.barA.style.width = r.sa + "%"; els.barB.style.width = r.sb + "%";
-    els.barA.textContent = `A · ${r.sa}`; els.barB.textContent = `${r.sb} · B`;
+    els.winner.textContent = r.winner;
+    els.nameA.textContent = `🔵 ${a}`; els.nameB.textContent = `${b} 🔴`;
+    els.barA.style.width = "50%"; els.barB.style.width = "50%";
+    els.barA.textContent = "A · 50"; els.barB.textContent = "50 · B";
     els.why.textContent = r.why;
     els.raw.textContent = text.trim();
-    els.verdict.style.display = "block";
+    els.verdict.style.display = "block"; els.verdict.classList.add("show");
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      els.barA.style.width = r.sa + "%"; els.barB.style.width = r.sb + "%";
+      els.barA.textContent = `A · ${r.sa}`; els.barB.textContent = `${r.sb} · B`;
+    }));
+    confetti();
+    els.verdict.scrollIntoView({ behavior: "smooth", block: "nearest" });
     say(`Ruling delivered in ${secs}s by Minico M1.1 on your device. Rematch? Change an option and whistle again.`);
     els.go.textContent = "📣 Blow the whistle again";
   } catch (err) {
