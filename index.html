@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Referee — Minico settles tiny disputes</title>
+<meta name="description" content="A pocket referee powered by Minico M1.1 running entirely in your browser. No server, no API key, your dispute never leaves your device.">
+<style>
+  :root{--ink:#17203a;--paper:#fff7e8;--card:#ffffff;--accent:#e63b2e;--accent2:#ffb703;--teal:#0a9396;--muted:#5b6478;--line:#e8ddc9}
+  *{box-sizing:border-box} body{margin:0;font-family:ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(900px 500px at 15% -5%,#ffe3a3,transparent),radial-gradient(800px 500px at 95% 0,#bde0fe,transparent),var(--paper);color:var(--ink)}
+  main{max-width:880px;margin:0 auto;padding:28px 18px 56px}
+  .badge{display:inline-block;background:var(--ink);color:#fff;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.04em}
+  h1{font-size:clamp(38px,7vw,64px);line-height:.98;margin:14px 0 8px} h1 .r{color:var(--accent)}
+  .sub{font-size:18px;color:var(--muted);max-width:640px;margin:0 0 22px}
+  .card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 14px 34px rgba(23,32,58,.10)}
+  .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end}
+  @media(max-width:640px){.vs{grid-template-columns:1fr}.vs .mid{text-align:center}}
+  label{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:block;margin-bottom:6px}
+  input[type=text],textarea,select{width:100%;font:inherit;padding:13px 14px;border:2px solid var(--line);border-radius:14px;background:#fffdf7;color:var(--ink)}
+  input:focus,textarea:focus,select:focus{outline:3px solid #ffd166;border-color:var(--accent2)}
+  .mid{font-size:30px;font-weight:900;color:var(--accent);padding-bottom:10px}
+  .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px}@media(max-width:640px){.row{grid-template-columns:1fr}}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+  .chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer}
+  .chip:hover{border-color:var(--accent2);background:#fff3d6}
+  button.go{margin-top:18px;width:100%;font:inherit;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--accent),#f27059);border:0;border-radius:16px;padding:16px;cursor:pointer;box-shadow:0 10px 22px rgba(230,59,46,.35)}
+  button.go:disabled{opacity:.55;cursor:wait;box-shadow:none}
+  #status{margin-top:14px;font-size:15px;color:var(--muted);min-height:22px}
+  progress{width:100%;height:14px;appearance:none}progress::-webkit-progress-bar{background:#f1e6cf;border-radius:99px}progress::-webkit-progress-value{background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:99px}progress::-moz-progress-bar{background:var(--accent);border-radius:99px}
+  #verdict{display:none;margin-top:20px}
+  .winner{font-size:clamp(26px,5vw,40px);font-weight:900;margin:4px 0}
+  .scorebar{display:flex;height:26px;border-radius:99px;overflow:hidden;border:2px solid var(--line);margin:12px 0 6px;font-size:13px;font-weight:800;color:#fff}
+  .scorebar .a{background:var(--teal);display:flex;align-items:center;padding:0 12px;transition:width .6s}
+  .scorebar .b{background:var(--accent);display:flex;align-items:center;justify-content:flex-end;padding:0 12px;transition:width .6s}
+  #why{font-size:17px;line-height:1.55;white-space:pre-wrap}
+  details{margin-top:14px;color:var(--muted);font-size:14px}summary{cursor:pointer;font-weight:700}
+  #raw{white-space:pre-wrap;background:#fffdf7;border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:8px}
+  footer{margin-top:26px;color:var(--muted);font-size:14px;line-height:1.6}
+  a{color:var(--teal);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <span class="badge">🏟️ MINICO HACKATHON ENTRY · RUNS ON YOUR DEVICE</span>
+  <h1>Tiny <span class="r">Referee</span></h1>
+  <p class="sub">Two options. One tiny 350M model. <strong>Minico M1.1</strong> hears your smallest everyday dispute and blows the whistle — entirely in your browser. No server, no API key, and your argument never leaves this page.</p>
+
+  <section class="card" aria-label="The dispute">
+    <div class="vs">
+      <div><label for="optA">🔵 Option A</label><input id="optA" type="text" maxlength="80" value="Pizza for dinner"></div>
+      <div class="mid">VS</div>
+      <div><label for="optB">🔴 Option B</label><input id="optB" type="text" maxlength="80" value="Sushi for dinner"></div>
+    </div>
+    <div style="margin-top:14px"><label for="context">The situation (optional)</label>
+      <textarea id="context" rows="2" maxlength="280" placeholder="e.g. It is raining, we are tired, and someone already had pizza yesterday."></textarea></div>
+    <div class="row">
+      <div><label for="stakes">Stakes</label>
+        <select id="stakes"><option value="silly">😄 Silly</option><option value="everyday" selected>🙂 Everyday</option><option value="serious">🧐 Serious-ish</option></select></div>
+      <div><label for="dtype">Model size</label>
+        <select id="dtype"><option value="q4" selected>Fast · q4 (~294 MB)</option><option value="q8">Sharper · q8 (~510 MB)</option></select></div>
+      <div><label for="thinking">Minico thinking</label>
+        <select id="thinking"><option value="off" selected>Off — answer fast</option><option value="on">On — think first</option></select></div>
+    </div>
+    <div class="chips" id="chips" aria-label="Example disputes"></div>
+    <button class="go" id="go">📣 Load Minico &amp; blow the whistle</button>
+    <div id="status" role="status" aria-live="polite">First click downloads Minico M1.1 once (~294 MB for q4), then your browser caches it. Best in Chrome/Edge or Safari 26+ with WebGPU; a slower CPU fallback is included.</div>
+    <progress id="bar" max="100" value="0" hidden></progress>
+
+    <div id="verdict" aria-live="polite">
+      <label>🏆 The referee rules</label>
+      <div class="winner" id="winner"></div>
+      <div class="scorebar"><div class="a" id="barA"></div><div class="b" id="barB"></div></div>
+      <p id="why"></p>
+      <details><summary>Show Minico's raw ruling</summary><div id="raw"></div></details>
+    </div>
+  </section>
+
+  <footer>
+    Built after 28 Dec 2026 for the <a href="https://hackathon.mincoffical.codes/">Minico Hackathon</a>.
+    Model: <a href="https://huggingface.co/Mincofficial/Minico-M1.1-ONNX">Mincofficial/Minico-M1.1-ONNX</a> (350M, thinking on/off),
+    run locally with Transformers.js + WebGPU/WASM. Minico M1.1 is a modified version of LiquidAI/LFM2.5-350M,
+    released under the LFM Open License v1.0 — built on LFM2.5-350M by Liquid AI.
+    A 350M referee can be confidently wrong: for fun and small decisions only, not medical, legal, or money advice.
+  </footer>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
