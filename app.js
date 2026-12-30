@@ -72,18 +72,29 @@ async function loadModel(dtype) {
     if (p && typeof p.progress === "number") els.bar.value = Math.round(p.progress);
     if (p && p.file) say(`Downloading ${p.file.split("/").pop()}… ${Math.round(p.progress || 0)}%`);
   };
+  // The q4/q8 ONNX builds use GatherBlockQuantized for the embedding, which
+  // the WASM backend in Transformers.js 4.3.2 cannot run (verified 30 Dec
+  // 2026: "Could not find an implementation for GatherBlockQuantized").
+  // WebGPU is required; fail fast with a clear message instead of
+  // downloading hundreds of MB and then tripping.
+  let adapter = null;
+  try { adapter = navigator.gpu ? await navigator.gpu.requestAdapter() : null; } catch { /* no WebGPU */ }
+  if (!adapter) throw new Error(
+    "WebGPU is not available in this browser, and Minico's quantized build needs it. " +
+    "Please open this page in Chrome or Edge (or Safari 26+) with hardware acceleration on.");
   tokenizer ??= await AutoTokenizer.from_pretrained(MODEL_ID, { progress_callback: progress });
-  let device = "wasm";
-  try { if (navigator.gpu && await navigator.gpu.requestAdapter()) device = "webgpu"; } catch { /* fall back */ }
+  const device = "webgpu";
   try {
     model = await AutoModelForCausalLM.from_pretrained(MODEL_ID,
       { dtype, device, progress_callback: progress });
   } catch (e) {
-    if (device !== "webgpu") throw e;
-    say("WebGPU hiccup — retrying on CPU (WASM), slower but works…");
-    device = "wasm";
+    // One retry with the other quantized size on WebGPU (q8 is the model
+    // card's recommended build); never retry on WASM, it cannot run either.
+    const other = dtype === "q8" ? "q4" : "q8";
+    say(`That size hiccupped on WebGPU — retrying with ${other}…`);
     model = await AutoModelForCausalLM.from_pretrained(MODEL_ID,
-      { dtype, device, progress_callback: progress });
+      { dtype: other, device, progress_callback: progress });
+    dtype = other;
   }
   loadedDtype = dtype;
   els.bar.hidden = true;
@@ -173,7 +184,7 @@ els.go.onclick = async () => {
     els.go.textContent = "📣 Blow the whistle again";
   } catch (err) {
     console.error(err);
-    say(`The referee tripped: ${err?.message || err}. Try the q4 size, a WebGPU browser (Chrome/Edge, Safari 26+), or reload.`);
+    say(`The referee tripped: ${err?.message || err}`);
     els.go.textContent = "📣 Load Minico & blow the whistle";
   } finally { busy = false; els.go.disabled = false; els.bar.hidden = true; }
 };

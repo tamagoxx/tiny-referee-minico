@@ -150,7 +150,7 @@ a:hover{text-decoration:underline}
     <p class="sub">Two options. One tiny 350M model. <strong>Minico M1.1</strong> hears your smallest everyday dispute and blows the whistle — entirely in your browser. No server, no API key, and your argument never leaves this page.</p>
     <div class="pills" aria-hidden="true">
       <span class="pill">🧠 <b>Minico M1.1</b> · 350M</span>
-      <span class="pill">⚡ <b>WebGPU</b> + WASM fallback</span>
+      <span class="pill">⚡ <b>WebGPU</b> on-device</span>
       <span class="pill">🔒 <b>100% on-device</b></span>
       <span class="pill">🎟️ <b>Free</b> · no account</span>
     </div>
@@ -178,13 +178,13 @@ a:hover{text-decoration:underline}
       <div><label for="stakes">Stakes</label>
         <select id="stakes"><option value="silly">😄 Silly</option><option value="everyday" selected>🙂 Everyday</option><option value="serious">🧐 Serious-ish</option></select></div>
       <div><label for="dtype">Model size</label>
-        <select id="dtype"><option value="q4" selected>Fast · q4 (~294 MB)</option><option value="q8">Sharper · q8 (~510 MB)</option></select></div>
+        <select id="dtype"><option value="q8" selected>Recommended · q8 (~510 MB)</option><option value="q4">Smaller · q4 (~294 MB)</option></select></div>
       <div><label for="thinking">Minico thinking</label>
         <select id="thinking"><option value="off" selected>Off — answer fast</option><option value="on">On — think first</option></select></div>
     </div>
     <div class="chips" id="chips" aria-label="Example disputes"><span class="hint">Try a classic fixture</span></div>
     <button class="go" id="go">📣 Load Minico &amp; blow the whistle</button>
-    <div id="status" role="status" aria-live="polite">First click downloads Minico M1.1 once (~294 MB for q4), then your browser caches it. Best in Chrome/Edge or Safari 26+ with WebGPU; a slower CPU fallback is included.</div>
+    <div id="status" role="status" aria-live="polite">First click downloads Minico M1.1 once (~510 MB for the recommended q8 build), then your browser caches it. Needs WebGPU: Chrome/Edge or Safari 26+ with hardware acceleration on.</div>
     <progress id="bar" max="100" value="0" hidden aria-label="Model download progress"></progress>
 
     <div id="verdict" aria-live="polite">
@@ -203,11 +203,11 @@ a:hover{text-decoration:underline}
   <footer>
     Built after 28 Dec 2026 for the <a href="https://hackathon.mincoffical.codes/">Minico Hackathon</a>.
     Model: <a href="https://huggingface.co/Mincofficial/Minico-M1.1-ONNX">Mincofficial/Minico-M1.1-ONNX</a> (350M, thinking on/off),
-    run locally with Transformers.js + WebGPU/WASM. Minico M1.1 is a modified version of LiquidAI/LFM2.5-350M,
+    run locally with Transformers.js + WebGPU. Minico M1.1 is a modified version of LiquidAI/LFM2.5-350M,
     released under the LFM Open License v1.0 — built on LFM2.5-350M by Liquid AI.
     A 350M referee can be confidently wrong: for fun and small decisions only, not medical, legal, or money advice.
   </footer>
 </main>
-<script type="module" src="./app.js?v=2"></script>
+<script type="module" src="./app.js?v=3"></script>
 </body>
 </html>
